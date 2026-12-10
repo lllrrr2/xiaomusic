@@ -1,13 +1,12 @@
 [project]
 name = "xiaomusic"
-version = "0.3.91"
+version = "0.6.1"
 description = "Play Music with xiaomi AI speaker"
 authors = [
 {name = "涵曦", email = "im.hanxi@gmail.com"},
 ]
 dependencies = [
     "aiohttp>=3.8.6",
-    "miservice-fork>=2.7.0",
     "watchdog>=6.0.0",
     "mutagen>=1.47.0",
     "yt-dlp[default]>=2024.12.1.232904.dev0",
@@ -22,9 +21,13 @@ dependencies = [
     "python-multipart>=0.0.12",
     "requests>=2.32.3",
     "sentry-sdk[fastapi]==1.45.1",
-    "python-socketio>=5.12.1",
     "pyjwt>=2.10.1",
-    "fake-useragent>=2.2.0", 
+    "fake-useragent>=2.2.0",
+    "miservice-fork",
+    "edge-tts>=7.2.3",
+    "psutil>=5.9.0",
+    "pycryptodome>=3.23.0",
+    "qrcode>=8.2"
 ]
 requires-python = ">=3.10"
 readme = "README.md"
@@ -77,9 +80,9 @@ extend-immutable-calls = [
 ]
 
 [tool.pdm.scripts]
-lint = "ruff check ."
-fmt = "ruff format ."
-lintfmt = {composite = ["ruff check --fix .", "ruff format ."]}
+lint = "ruff check . --exclude MiService"
+fmt = "ruff format . --exclude MiService"
+lintfmt = {composite = ["ruff check --fix . --exclude MiService", "ruff format . --exclude MiService"]}
 
 [tool.commitizen]
 name = "cz_conventional_commits"

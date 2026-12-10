@@ -118,11 +118,6 @@
                                 <span class="material-icons icon">refresh</span>
                             </button>
 
-                            <div class="divider divider-horizontal my-1"></div>
-                            <button class="btn btn-circle tooltip tooltip-right active" data-tip="请我喝杯咖啡"
-                                @click="showQRCode">
-                                <span class="material-icons icon">qr_code_scanner</span>
-                            </button>
                         </div>
                     </div>
 
@@ -146,7 +141,7 @@
                             <li v-for="playlist in customPlaylists" :key="playlist.name">
                                 <a class="flex justify-between" :class="{ active: curSelectPlaylist === playlist.name }"
                                     @click="selectPlaylist(playlist.name)">
-                                    <span class="truncate flex-1">{{ playlist.name }}</span>
+                                    <span class="truncate flex-1" style="white-space:unset;">{{ playlist.name }}</span>
                                     <div class="badge badge-sm">{{ playlist.count }}</div>
                                 </a>
                             </li>
@@ -254,7 +249,8 @@
                         <div class="avatar cursor-pointer">
                             <!-- <a href="./now_playing.html" target="_blank"> -->
                                 <div class="w-12 rounded-lg">
-                                    <img :src="currentSong?.cover" :alt="currentSong?.title" />
+<!--                                    <img :src="currentSong?.cover" :alt="currentSong?.title" />-->
+                                    <img :src="currentSong?.cover || '/static/changpian.png'" :alt="currentSong?.title" />
                                 </div>
                             <!-- </a> -->
                         </div>
@@ -327,20 +323,6 @@
             </div>
         </div>
     </div>
-
-    <!-- 二维码对话框 -->
-    <dialog id="qrcode_dialog" class="modal">
-        <div class="modal-box">
-            <div class="flex justify-center">
-                <img src="./qrcode.png" alt="QR Code" class="w-100 h-100">
-            </div>
-            <div class="modal-action">
-                <form method="dialog">
-                    <button class="btn">关闭</button>
-                </form>
-            </div>
-        </div>
-    </dialog>
 
     <script>
         const { createApp, ref, onMounted, watch, onUnmounted, nextTick, defineExpose, computed } = Vue;
@@ -484,7 +466,7 @@
                         if (window.did === 'web_device') return;
 
                         const data = await API.getPlayingStatus(window.did);
-                        
+
                         if (data.ret === 'OK') {
                             isPlaying.value = data.is_playing;
                             currentTime.value = data.offset || 0;
@@ -502,7 +484,7 @@
                                             title: tags.title || data.cur_music,
                                             artist: tags.artist || '未知歌手',
                                             album: tags.album || '未知专辑',
-                                            cover: tags.picture || "/static/xiaoai.png",
+                                            cover: tags.picture || "/static/changpian.png",
                                             url: musicInfo.url,
                                             isPlaying: data.is_playing
                                         };
@@ -514,7 +496,7 @@
                                         title: data.cur_music,
                                         artist: '未知歌手',
                                         album: '未知专辑',
-                                        cover: "/static/xiaoai.png",
+                                        cover: "/static/changpian.png",
                                         isPlaying: data.is_playing
                                     };
                                 }
@@ -668,11 +650,25 @@
 
                 const loadSongs = async (songNames) => {
                     try {
+                        const normalizeSongItem = (song) => {
+                            if (typeof song === 'string') {
+                                return { raw: song, name: song };
+                            }
+                            if (song && typeof song === 'object') {
+                                const name = song.name || song.title || song.id || JSON.stringify(song);
+                                return { raw: song, name };
+                            }
+                            return { raw: song, name: String(song) };
+                        };
+
+                        const normalizedSongs = songNames.map(normalizeSongItem);
+
                         // 使用 getMusicInfos 批量获取歌曲信息
-                        const songsInfo = await API.getMusicInfos(songNames);
+                        const songsInfo = await API.getMusicInfos(normalizedSongs.map(song => song.name));
 
                         // 更新歌曲信息
-                        songs.value = songNames.map(songName => {
+                        songs.value = normalizedSongs.map(song => {
+                            const songName = song.name;
                             const info = songsInfo.find(s => s.name === songName);
                             if (!info) {
                                 console.error(`No info found for song ${songName}`);
@@ -682,7 +678,7 @@
                                     artist: '未知歌手',
                                     album: '未知专辑',
                                     duration: '0:00',
-                                    cover: '/static/xiaoai.png',
+                                    cover: '/static/changpian.png',
                                     url: '',
                                     isLoading: false
                                 };
@@ -696,7 +692,7 @@
                                 year: info.tags?.year || '',
                                 genre: info.tags?.genre || '',
                                 duration: info.duration ? formatTime(info.duration) : '0:00',
-                                cover: info.tags?.picture || '/static/xiaoai.png',
+                                cover: info.tags?.picture || '/static/changpian.png',
                                 url: info.url,
                                 lyrics: info.tags?.lyrics || '',
                                 isLoading: false
@@ -785,11 +781,11 @@
                         // 创建新的音频播放器
                         const audio = document.createElement('audio');
                         audio.id = 'audio-player';
-                        
+
                         // 设置音频属性
                         audio.preload = 'auto';  // 预加载
                         audio.crossOrigin = 'anonymous';  // 允许跨域
-                        
+
                         // 添加到文档
                         document.body.appendChild(audio);
                         audioPlayer.value = audio;
@@ -799,7 +795,7 @@
                             console.error('Audio playback error:', e);
                             const error = e.target.error;
                             let errorMessage = '播放出错';
-                            
+
                             if (error) {
                                 switch (error.code) {
                                     case error.MEDIA_ERR_ABORTED:
@@ -816,7 +812,7 @@
                                         break;
                                 }
                             }
-                            
+
                             showMessage(errorMessage, 'alert-error');
                             isPlaying.value = false;
                         });
@@ -912,7 +908,8 @@
 
                                 // 验证URL是否有效
                                 const validUrl = new URL(musicInfo.url);
-                                if (!validUrl.pathname.endsWith('.mp3')) {
+                                const audioExts = ['.mp3', '.flac', '.wav', '.ogg', '.aac', '.m4a', '.wma', '.ape'];
+                                if (!audioExts.some(ext => validUrl.pathname.endsWith(ext))) {
                                     console.error('Invalid music URL format:', validUrl);
                                     showMessage('音乐文件格式不支持', 'alert-error');
                                     return;
@@ -1199,7 +1196,7 @@
                             artist: '未知歌手',
                             album: '未知专辑',
                             duration: '0:00',
-                            cover: '/static/xiaoai.png',
+                            cover: '/static/changpian.png',
                             url: '',
                             isLoading: false
                         }));
@@ -1355,11 +1352,6 @@
                 // 刷新列表按钮点击处理
                 const handleRefreshClick = () => {
                     sendCommand("刷新列表");
-                };
-
-                // 在 setup 函数中添加 showQRCode 方法
-                const showQRCode = () => {
-                    document.getElementById('qrcode_dialog').showModal();
                 };
 
                 // 添加停止播放方法
@@ -1523,7 +1515,6 @@
                     sendCommand,
                     startPlayingStatusUpdate,
                     stopPlayingStatusUpdate,
-                    showQRCode,
                     showToast,
                     toastMessage,
                     toastType,

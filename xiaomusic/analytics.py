@@ -9,6 +9,8 @@ from ga4mp import GtagMP
 
 from xiaomusic import __version__
 
+MAX_PARAM_LENGTH = 100
+
 
 class Analytics:
     def __init__(self, log, config):
@@ -51,14 +53,15 @@ class Analytics:
     async def send_play_event(self, name, sec, hardware):
         event = self.gtag.create_new_event(name="play")
         event.set_event_param(name="version", value=__version__)
-        event.set_event_param(name="music", value=name)
+        truncated_name = name[:MAX_PARAM_LENGTH]
+        event.set_event_param(name="music", value=truncated_name)
         event.set_event_param(name="sec", value=sec)
         event.set_event_param(name="hardware", value=hardware)
         await self._send(event)
 
     async def _send(self, event):
         if self.config.enable_analytics:
-            asyncio.create_task(self.post_to_umami(event))
+            # asyncio.create_task(self.post_to_umami(event))
             await self.run_with_cancel(self._google_send, [event])
         else:
             self.log.info("analytics is disabled, skip sending event")
